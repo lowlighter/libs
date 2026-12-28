@@ -169,12 +169,12 @@ function parse_bytes(content: string | ReaderSync | Uint8Array, options?: ParseO
       }
       // XML attribute
       case Token.TagAttribute: {
-        stack.at(-1)![`@${name}`] = value
+        stack.at(-1)![`@${name}`] = decode(value, options)
         break
       }
       // Text
       case Token.Text: {
-        xml_text(value, { type: "~text", parent: stack.at(-1)! })
+        xml_text(decode(value, options), { type: "~text", parent: stack.at(-1)! })
         break
       }
       // CDATA
@@ -190,4 +190,25 @@ function parse_bytes(content: string | ReaderSync | Uint8Array, options?: ParseO
     }
   }
   return finalize(xml, options)
+}
+
+/** Entities */
+const entities = {
+  "&lt;": "<",
+  "&gt;": ">",
+  "&apos;": "'",
+  "&quot;": '"',
+  "&amp;": "&",
+} as const
+
+/** Decode references in raw WASM tokens once, before text is joined with CDATA. */
+function decode(value: string, options?: ParseOptions) {
+  if (options?.revive?.entities === false)
+    return value
+  return value.replaceAll(/&(?:lt|gt|apos|quot|amp|#(?:x[\da-fA-F]+|\d+));/g, (entity) => {
+    if (entity in entities)
+      return entities[entity as keyof typeof entities]
+    const hex = entity.startsWith("&#x")
+    return String.fromCodePoint(Number.parseInt(entity.slice(hex ? 3 : 2, -1), hex ? 16 : 10))
+  })
 }

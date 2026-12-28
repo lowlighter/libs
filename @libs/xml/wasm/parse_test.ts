@@ -4,6 +4,10 @@ import { expect, type testing } from "@libs/testing"
 import { fromFileUrl } from "@std/path"
 import "../parse_test.ts#wasm"
 
+Deno.test("`parse()` can leave references encoded in the wasm backend", () => {
+  expect(parse(`<r a="&amp;">&lt;</r>`, { revive: { entities: false } })).toEqual({ r: { "@a": "&amp;", "#text": "&lt;" } })
+})
+
 Deno.test("`parse()` wasm crashed", () => {
   expect(() => parse(Symbol("Expected error") as testing)).toThrow(EvalError)
 })
