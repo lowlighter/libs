@@ -272,7 +272,7 @@ function xml_children(node: XmlNode, options: StringifyOptions): Array<XmlNode> 
 function xml_attributes(node: XmlNode, options: StringifyOptions): Array<[string, string]> {
   return Object.entries(node!)
     .filter(([key]) => key.startsWith("@"))
-    .map(([key]) => [key.slice(1), replace(node!, key, { ...options, escape: ["&", '"', "'"] })])
+    .map(([key]) => [key.slice(1), replace(node!, key, { ...options, escape: ["&", "<", '"', "'"] })])
     .filter(([_, value]) => value !== undefined) as ReturnType<typeof xml_attributes>
 }
 

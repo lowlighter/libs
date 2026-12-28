@@ -256,6 +256,11 @@ Deno.test("`stringify()` xml types", () =>
     },
   ))
 
+Deno.test("`stringify()` round-trips references and less-than signs in attributes", () => {
+  const document = { r: { "@a": "x<y", "#text": "&amp;" } }
+  expect(parse(stringify(document))).toEqual(document)
+})
+
 Deno.test("`stringify()` xml entities", () =>
   expect(
     check(`<string>&quot; &lt; &gt; &amp; &apos;</string>`),
@@ -275,7 +280,7 @@ Deno.test(
       },
     }, { format: { breakline: 0 } })).toEqual(
       `
-<root attribute="<text with escaped quotes (&apos;,&quot;) and ampersand &amp;>">
+<root attribute="&lt;text with escaped quotes (&apos;,&quot;) and ampersand &amp;>">
   <text>
     only &lt;, &gt; and &amp; should be escaped, not " and '
   </text>

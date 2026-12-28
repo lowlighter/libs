@@ -36,8 +36,8 @@ export type ReviveOptions = {
    */
   trim?: boolean
   /**
-   * Revive XML entities (defaults to `true`).
-   * Automatically unescape XML entities and replace common entities with their respective characters.
+   * Revive XML entities in the legacy WASM parser (defaults to `true`).
+   * The standard parser already decodes references in text and attributes.
    */
   entities?: boolean
   /** Revive booleans (matching `/^(?:[Tt]rue|[Ff]alse)$/`).*/
@@ -77,7 +77,6 @@ export function finalize(xml: XmlDocument, options?: ParserOptions): XmlDocument
   options ??= {}
   options.revive ??= {}
   options.revive.trim ??= true
-  options.revive.entities ??= true
   options.flatten ??= {}
   options.flatten.text ??= true
   options.flatten.empty ??= true
@@ -270,25 +269,11 @@ function postprocess(node: XmlNode, options: ParserOptions) {
   return node
 }
 
-/** Entities */
-const entities = {
-  "&lt;": "<",
-  "&gt;": ">",
-  "&apos;": "'",
-  "&quot;": '"',
-  "&amp;": "&", //Keep last
-} as const
-
 /** Revive value. */
 function revive(node: XmlNode | XmlText, key: string, options: ParserOptions) {
   let value = (node as XmlNode)[key] as string
   if (options?.revive?.trim)
     value = value.trim()
-  if (options?.revive?.entities) {
-    value = value.replaceAll(/&#(?<hex>x?)(?<code>[A-Fa-f\d]+);/g, (_, hex, code) => String.fromCharCode(Number.parseInt(code, hex ? 16 : 10)))
-    for (const [entity, character] of Object.entries(entities))
-      value = value.replaceAll(entity, character)
-  }
   if ((options?.revive?.numbers) && (value.length) && (Number.isFinite(Number(value))) && (!((node["~name"] === "~xml") && (key === "@version"))))
     value = Number(value) as unknown as string
   if ((options?.revive?.booleans) && (/^(?:[Tt]rue|[Ff]alse)$/.test(value)))

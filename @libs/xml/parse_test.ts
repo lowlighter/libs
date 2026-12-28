@@ -381,6 +381,18 @@ Deno.test("`parse()` xml syntax defined entities", () =>
     },
   ))
 
+Deno.test("`parse()` decodes references once in attributes and text", async () => {
+  const input = `<r a="&amp;lt;">&amp;amp; &amp;#65; &#38;lt; &#x1F600;</r>`
+  const expected = { r: { "@a": "&lt;", "#text": "&amp; &#65; &lt; 😀" } }
+  expect(parse(input)).toEqual(expected)
+  expect(await parse(new Response(input).body!)).toEqual(expected)
+})
+
+Deno.test("`parse()` preserves literal references in CDATA", () => {
+  expect(parse(`<r><![CDATA[&lt; &#65;]]></r>`)).toEqual({ r: "&lt; &#65;" })
+  expect(parse(`<r>t &amp; <![CDATA[&amp;]]></r>`)).toEqual({ r: "t & &amp;" })
+})
+
 Deno.test("`parse()` xml syntax decimal entity reference", () =>
   expect(
     parse(`
